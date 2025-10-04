@@ -97,36 +97,36 @@ void main(List<String> args) async {
           recursive: true,
         );
 
-      final String xmrDylib;
-      final String wowDylib;
-      if (platform == "ios") {
-        xmrDylib = "$envMoneroCDir"
+      // Get all dylib files for the platform
+      final triples = _getTriples(platform);
+      final List<String> xmrDylibs = [];
+      final List<String> wowDylibs = [];
+
+      for (final triple in triples) {
+        final xmrDylib = "$envMoneroCDir"
             "${Platform.pathSeparator}release"
             "${Platform.pathSeparator}monero"
-            "${Platform.pathSeparator}host-apple-ios_libwallet2_api_c.dylib";
-        wowDylib = "$envMoneroCDir"
+            "${Platform.pathSeparator}${triple}_libwallet2_api_c.dylib";
+        final wowDylib = "$envMoneroCDir"
             "${Platform.pathSeparator}release"
             "${Platform.pathSeparator}wownero"
-            "${Platform.pathSeparator}host-apple-ios_libwallet2_api_c.dylib";
-      } else {
-        xmrDylib = "$envMoneroCDir"
-            "${Platform.pathSeparator}release"
-            "${Platform.pathSeparator}monero"
-            "${Platform.pathSeparator}host-apple-darwin_libwallet2_api_c.dylib";
-        wowDylib = "$envMoneroCDir"
-            "${Platform.pathSeparator}release"
-            "${Platform.pathSeparator}wownero"
-            "${Platform.pathSeparator}host-apple-darwin_libwallet2_api_c.dylib";
+            "${Platform.pathSeparator}${triple}_libwallet2_api_c.dylib";
+        if (File(xmrDylib).existsSync()) {
+          xmrDylibs.add(xmrDylib);
+        }
+        if (File(wowDylib).existsSync()) {
+          wowDylibs.add(wowDylib);
+        }
       }
 
       await createFramework(
         frameworkName: "MoneroWallet",
-        pathToDylib: xmrDylib,
+        pathToDylibs: xmrDylibs,
         targetDirFrameworks: dir.path,
       );
       await createFramework(
         frameworkName: "WowneroWallet",
-        pathToDylib: wowDylib,
+        pathToDylibs: wowDylibs,
         targetDirFrameworks: dir.path,
       );
 
@@ -259,10 +259,15 @@ List<String> _getTriples(String platform) {
       ];
 
     case "ios":
-      return ["host-apple-ios"];
+      return [
+        "host-apple-ios",           // ARM64 device only (simulator not supported by monero_c)
+      ];
 
     case "macos":
-      return ["host-apple-darwin"];
+      return [
+        "x86_64-apple-darwin11",    // x86_64 (Intel)
+        "aarch64-apple-darwin11",    // ARM64 (Apple Silicon)
+      ];
 
     case "linux":
       return ["x86_64-linux-gnu"];
